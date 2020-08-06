@@ -1,4 +1,4 @@
-## Compartment based analysis of the GPS protocol [SRDS'16]*
+# Compartment based analysis of the GPS protocol [SRDS'16]*
 
 This repository contains the compartment analysis of the GPS protocol presented in the paper
 
