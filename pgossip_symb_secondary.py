@@ -16,9 +16,9 @@ config.do_print_output = True
 
 init_printing(order='rev-lex')
 
-print("\n*************************************")
-print("Compartment Analysis of Seconadry Nodes")
-print("*************************************\n")
+print("\n***************************************")
+print("Compartment Analysis of Secondary Nodes")
+print("***************************************\n")
 
 S00rm1      = Symbol("S^{r-1}_{0,0}")
 S00rp1      = Symbol("S^{r+1}_{0,0}")
@@ -41,25 +41,53 @@ P21rm1      = Symbol("P^{r-1}_{2+,1}")
 
 P00rm2      = Symbol("{P^{r-2}_{0,0}}")
 
-send2S      = Symbol("\mathit{send}_{S}")
+print("Let's introduce the following function gammaPS:")
 
-print("Nodes from 3 compartments send messages to secondary nodes in round r-1: S10, P20, P21, and these messages are received during round r (senders_scdry_msg_rm1)")
+S           = Symbol("s")
+betaS       = Symbol("beta_S")
+betaS_val   = fanout/(S-1)
 
-senders_scdry_msg_rm1 = S10rm1+P20rm1+P21rm1
+betaPS       = Symbol("\\beta_{P\\to S}")
+betaPS_val   = fanout/S
 
-EqNbSenderScdry = Eq(send2S,senders_scdry_msg_rm1)
+gammaPS = Function("\\gamma_{P,S}",nargs=2)
+
+def gammaPS_definition(x,y):
+    return (1-betaPS)**(x)*(1 - betaS)**(y)
+
+my_display(Eq(gammaPS(x,y),gammaPS_definition(x,y)))
+
+print("where")
+my_display(Eq(betaPS,betaPS_val))
+my_display(Eq(betaS ,betaS_val ))
+
+print("betaPS is the probability that a S node receives a message gossiped by a P node.")
+print("betaS is the probability that a S node receives a message gossiped by a S node.")
+print("(gammaPS(x,y) is the probability that a S node receives no message in a round in which x messages are sent by P nodes to S nodes, and y messages from S nodes to S nodes.")
+
+print("Primary Nodes from 2 compartments send messages to secondary nodes in round r-1: P20, P21, and these messages are received during round r")
+
+sendS2S      = Symbol("\mathit{send}_{S}")
+sendP2S      = Symbol("\mathit{send}_{P\\to S}")
+
+EqNbSenderPScdry = Eq(sendP2S,P20rm1+P21rm1)
+my_display(EqNbSenderPScdry)
+
+print("Secondary nodes from S10 send messages to secondary nodes in round r-1, which are received in round r")
+
+EqNbSenderScdry = Eq(sendS2S,S10rm1)
 my_display(EqNbSenderScdry)
 
 print("so the probability of receiving no secondary message for a secondary node during round r is")
 
-proba_no_message_sdary = (1 - betaP)**(senders_scdry_msg_rm1)
+proba_no_message_sdary = (1 - betaPS)**(P20rm1+P21rm1)*(1-betaS)**(S10rm1)
 
 my_display(proba_no_message_sdary)
 
-print("Probability of receiving no secondary message, expressed with gammaP")
+print("Probability of receiving no secondary message, expressed with gammaPS")
 
 proba_no_message_sdary = proba_no_message_sdary.subs\
-    (gammaP2_definition(senders_scdry_msg_rm1),gammaP2(senders_scdry_msg_rm1))
+    (gammaPS_definition(P20rm1+P21rm1,S10rm1),gammaPS(P20rm1+P21rm1,S10rm1))
 my_display(proba_no_message_sdary)
 
 # print("Probability of receiving at least one message")
@@ -130,21 +158,21 @@ my_display(EqS00rp1)
 
 u, v, w = symbols("u v w")
 
-print("Let's introduce the following function xi:")
-xi =  Function("\\xi",nargs=6)
+print("Let's introduce the following function h:")
+h =  Function("h",nargs=6)
 
 xidefinition_formula = EqS00rp1.rhs.subs([ [P00r,x], [P00rm1,y], [P11r,z],
                                            [P11rm1,u], [S00r,v], [S00rm1,w]])
 
-def xi_definition(x_new,y_new,z_new,u_new,v_new,w_new):
+def h_definition(x_new,y_new,z_new,u_new,v_new,w_new):
     return xidefinition_formula.subs([ [x,x_new], [y,y_new], [z,z_new],
                                        [u,u_new], [v,v_new], [w,w_new] ])
 
-my_display(Eq(xi(x,y,z,u,v,w),xi_definition(x,y,z,u,v,w)))
-my_display(Eq(xi(x,y,z,u,v,w),xi_definition(x,y,z,u,v,w).replace(gammaP2(X),gammaP2_definition(X))))
-print("Expressing S00rp1 using xi (S00rp1Eq2):")
+my_display(Eq(h(x,y,z,u,v,w),h_definition(x,y,z,u,v,w)))
+my_display(Eq(h(x,y,z,u,v,w),h_definition(x,y,z,u,v,w).replace(gammaPS(X,Y),gammaPS_definition(X,Y))))
+print("Expressing S00rp1 using h (S00rp1Eq2):")
 S00rp1Eq2 =\
     Eq(EqS00rp1.lhs,EqS00rp1.rhs\
-       .subs(xi_definition(P00r,P00rm1,P11r,P11rm1,S00r,S00rm1),\
-             xi(P00r,P00rm1,P11r,P11rm1,S00r,S00rm1)))
+       .subs(h_definition(P00r,P00rm1,P11r,P11rm1,S00r,S00rm1),\
+             h(P00r,P00rm1,P11r,P11rm1,S00r,S00rm1)))
 my_display(S00rp1Eq2)

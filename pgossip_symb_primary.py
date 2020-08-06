@@ -23,7 +23,7 @@ class PassThroughOptionParser(OptionParser):
                 
 # Things to do
 # - TODO Add names on x and y axis of figures
-# - TODO compute P00r and plot
+# - DONE compute P00r and plot
 
 # FT13Jul17 use for plotting and numeric applications
 import matplotlib.pyplot as plt
@@ -236,71 +236,71 @@ for i in range(0,nb_total_rounds):
     P00_vals[i] = P00_vals[i].subs({beta_val:beta,alpha_val:alpha})
     my_display(Eq(P00_syms[i],P00_vals[i]))
 
-print("Defining the function h as follows")
+print("Defining the function eta as follows")
 
-h = Function("h",nargs=1)
+eta = Function("\eta",nargs=1)
 
-def h_definition(x):
+def eta_definition(x):
     return P-alpha*beta**x
 
-my_display(Eq(h(x),h_definition(x)))
-my_display(Eq(h(x),h_definition(x).subs({beta:beta_val,alpha:alpha_val})))
+my_display(Eq(eta(x),eta_definition(x)))
+my_display(Eq(eta(x),eta_definition(x).subs({beta:beta_val,alpha:alpha_val})))
 
-print("Expressing P00_r using h, alpha and beta")
+print("Expressing P00_r using eta, alpha and beta")
 
 for i in range(0,nb_total_rounds):
-    P00_vals[i] = P00_vals[i].replace(h_definition(X),h(X))
+    P00_vals[i] = P00_vals[i].replace(eta_definition(X),eta(X))
     my_display(Eq(P00_syms[i],P00_vals[i]))
 
-print("Expressing P00_r using h, beta_P, P and fanout")
+print("Expressing P00_r using eta, beta_P, P and fanout")
 
 for i in range(0,nb_total_rounds):
     P00_vals[i] = P00_vals[i].subs({beta:beta_val,alpha:alpha_val})
     my_display(Eq(P00_syms[i],P00_vals[i]))
 
-h_round_rm2 = Function("h^{\circ r-2}",nargs=1)
+eta_round_rm2 = Function("eta^{\circ r-2}",nargs=1)
 
 print("More generally we have for r>=2")
 
-P00r_from_h_round_rm2 = P00_vals[4].subs(h(h(fanout)),h_round_rm2(fanout))
+P00r_from_eta_round_rm2 = P00_vals[4].subs(eta(eta(fanout)),eta_round_rm2(fanout))
 
-my_display(Eq(P00r,P00r_from_h_round_rm2))
+my_display(Eq(P00r,P00r_from_eta_round_rm2))
 
 # lambdify and graph drawing
 
-h_def_p_fanout = h_definition(x).subs({beta:beta_val,alpha:alpha_val}).subs({betaP:betaP_val})
+eta_def_p_fanout = eta_definition(x).subs({beta:beta_val,alpha:alpha_val}).subs({betaP:betaP_val})
 
 nb_nodes_val      = 1000000 # 1 million, as in paper
 fanout_val        = 10      # as in paper
 density           = 10**-3  # smallest value
 P_val             = nb_nodes_val * density
 
-h_def_p_fanout_applied = h_def_p_fanout.subs({P:P_val,fanout:fanout_val})
+eta_def_p_fanout_applied = eta_def_p_fanout.subs({P:P_val,fanout:fanout_val})
 
-my_display(Eq(h(x),h_def_p_fanout_applied))
+my_display(Eq(eta(x),eta_def_p_fanout_applied))
 
-lam_h = lambdify(x, h_def_p_fanout_applied)
+lam_eta = lambdify(x, eta_def_p_fanout_applied)
 
 # %matplotlib inline # matplotlib shown inline in an ipyhton console
 
 x_values = np.arange(0., P_val, P_val*0.01) # values on x axis
 
 if config.do_print_output:
-    print("Plotting h for values of paper")
-    plt.plot(x_values,lam_h(x_values)) # showing value of h
+    print("Plotting eta for values of paper")
+    plt.plot(x_values,lam_eta(x_values)) # showing value of eta
     plt.show()
 
 # Plotting evolution of P00r in each round
 
-# First computing lam_h_recusive_n as needed (lazily)
+# First computing lam_eta_recusive_n as needed (lazily)
 
-h_recusive_n_values = [ fanout_val ]
+eta_recusive_n_values = [ fanout_val ]
 
-def lam_h_recursive_n(n):
-    for i in range(len(h_recusive_n_values),n+1):
+def lam_eta_recursive_n(n):
+    for i in range(len(eta_recusive_n_values),n+1):
         # nothing happens if we already know the result
-        h_recusive_n_values.append( lam_h( h_recusive_n_values[i-1] ) )
-    return h_recusive_n_values[n]
+        eta_recusive_n_values.append( lam_eta( eta_recusive_n_values[i-1] ) )
+    return eta_recusive_n_values[n]
 
 # FT13Jul17: stopped here. Use earlier formulas to populate by round
 # FT04Aug20: resuming
@@ -315,14 +315,14 @@ for r in range(0,2):
                         .subs({P      : P_val,
                                fanout : fanout_val}) )
 
-# Beyond round 2 (included), we use P00r_from_h_round_rm2
+# Beyond round 2 (included), we use P00r_from_eta_round_rm2
 
-P00r_from_h_round_rm2_substituted = \
-    P00r_from_h_round_rm2.subs({betaP  : betaP_val})\
+P00r_from_eta_round_rm2_substituted = \
+    P00r_from_eta_round_rm2.subs({betaP  : betaP_val})\
                          .subs({P      : P_val, fanout : fanout_val})
 for r in range(2,10):
-   P00r_values.append(P00r_from_h_round_rm2_substituted
-                      .subs(h_round_rm2(fanout_val),lam_h_recursive_n(r-2)))
+   P00r_values.append(P00r_from_eta_round_rm2_substituted
+                      .subs(eta_round_rm2(fanout_val),lam_eta_recursive_n(r-2)))
 
 if config.do_print_output:
     print("Plotting evolution of P00r in each round")
