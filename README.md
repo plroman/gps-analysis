@@ -2,7 +2,7 @@
 
 This repository contains the compartment analysis of the GPS protocol presented in the paper
 
-/Speed for the elite, consistency for the masses: differentiating eventual consistency in large-scale distributed systems/, by
+*Speed for the elite, consistency for the masses: differentiating eventual consistency in large-scale distributed systems*, by
 Davide Frey, Achour Mostefaoui, Matthieu Perrin, Pierre-Louis Roman, and François Taïani,
 35th Symposium on Reliable Distributed Systems (SRDS 2016), Budapest, Hungary, September, 2016 (10p.), doi:10.1109/SRDS.2016.032
 
