@@ -1,6 +1,11 @@
 #!/usr/bin/env python
+
+# This file contains the derivation of analytical formulas for primary
+# nodes in the GPS protocol [SRDS16].
+
 from sympy import *
 from IPython.display import display, Latex
+
 # from optparse import OptionParser
 from optparse import (OptionParser,BadOptionError,AmbiguousOptionError)
 
@@ -45,18 +50,25 @@ parser.add_option("-l", "--latex", help="print raw latex",
 
 init_printing(order='rev-lex')
 
+# From https://stackoverflow.com/questions/53377801/jupyter-notebook-vs-jupyter-console-display-of-markdown-and-latex-html-etc
+
 def my_display(m):
     if not config.do_print_output: return
     display(m)
     if options.print_raw_latex:
         print(latex(m))
 
+def my_print(m):
+    display({'text/plain':m,
+             'text/markdown':m},
+            raw=True)
+        
 x, y, z = symbols("x y z")
 
 fanout      = Symbol("\mathsf{f}")
 P           = Symbol("p")
 betaP       = Symbol("beta_P")
-betaP_val   = fanout/(P-1)
+betaP_val   = fanout/P
 
 P00rm1      = Symbol("{P^{r-1}_{0,0}}")
 P00rp1      = Symbol("P^{r+1}_{0,0}")
@@ -140,6 +152,8 @@ my_display(proba_exactly_1_msg)
 print("Probability of receiving exactly one message, expressed with gammaP")
 proba_exactly_1_msg = (1/(1-betaP))*powsimp(proba_exactly_1_msg*(1-betaP)).subs(gammaP2_definition(P00rm1-P00r),
                                                                   gammaP2(P00rm1-P00r))
+
+# proba_exactly_1_msg = proba_exactly_1_msg.subs(gammaP2_definition(P00rm1-P00r-1),gammaP2(P00rm1-P00r-1))
 my_display(proba_exactly_1_msg)
 
 P11rm1      = Symbol("P^{r-1}_{1,1}")

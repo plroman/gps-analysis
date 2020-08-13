@@ -1,6 +1,12 @@
 #!/usr/bin/env python
+
+# This file contains the derivation of analytical formulas for
+# secondary nodes in the GPS protocol [SRDS16]. It builds on
+# 'pgossip_symb_primary.py', which it imports as a module (causing its
+# execution).
+
 from sympy import *
-from IPython.display import display, Latex
+from IPython.display import display, Latex, Markdown
 # from optparse import OptionParser
 from optparse import (OptionParser,BadOptionError,AmbiguousOptionError)
 
@@ -10,9 +16,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import sys
 
+old_do_print_output = config.do_print_output
 config.do_print_output = False
 from pgossip_symb_primary import *
-config.do_print_output = True
+config.do_print_output = old_do_print_output
 
 init_printing(order='rev-lex')
 
@@ -45,25 +52,31 @@ print("Let's introduce the following function gammaPS:")
 
 S           = Symbol("s")
 betaS       = Symbol("beta_S")
-betaS_val   = fanout/(S-1)
+# betaS_val   = fanout/(S-1)
+betaS_val   = fanout/S
 
-betaPS       = Symbol("\\beta_{P\\to S}")
-betaPS_val   = fanout/S
+# betaPS       = Symbol("\\beta_{P\\to S}")
+# betaPS_val   = fanout/S
 
-gammaPS = Function("\\gamma_{P,S}",nargs=2)
+gammaS = Function("\\gamma_{S}",nargs=1)
 
-def gammaPS_definition(x,y):
-    return (1-betaPS)**(x)*(1 - betaS)**(y)
+# def gammaPS_definition(x,y):
+#     return (1-betaPS)**(x)*(1 - betaS)**(y)
 
-my_display(Eq(gammaPS(x,y),gammaPS_definition(x,y)))
+def gammaS_definition(x):
+    return (1 - betaS)**(x)
+
+my_display(Eq(gammaS(x),gammaS_definition(x)))
 
 print("where")
-my_display(Eq(betaPS,betaPS_val))
+# my_display(Eq(betaPS,betaPS_val))
 my_display(Eq(betaS ,betaS_val ))
 
-print("betaPS is the probability that a S node receives a message gossiped by a P node.")
-print("betaS is the probability that a S node receives a message gossiped by a S node.")
-print("(gammaPS(x,y) is the probability that a S node receives no message in a round in which x messages are sent by P nodes to S nodes, and y messages from S nodes to S nodes.")
+my_print("For simplicity we will assume in the analysis for a secondary node might select itself when gossiping a message, so that we do not have to distinguish between sender and receiver in terms of probability of receiving a gossip message, or to distinguish between broadcasts from primary nodes to secondary ones on one hand, from broadcasts within secondary nodes on the other.")
+
+# print("betaPS is the probability that a S node receives a message gossiped by a P node.")
+# print("betaS is the probability that a S node receives a message gossiped by a S node.")
+# print("(gammaPS(x,y) is the probability that a S node receives no message in a round in which x messages are sent by P nodes to S nodes, and y messages from S nodes to S nodes.")
 
 print("Primary Nodes from 2 compartments send messages to secondary nodes in round r-1: P20, P21, and these messages are received during round r")
 
@@ -80,14 +93,14 @@ my_display(EqNbSenderScdry)
 
 print("so the probability of receiving no secondary message for a secondary node during round r is")
 
-proba_no_message_sdary = (1 - betaPS)**(P20rm1+P21rm1)*(1-betaS)**(S10rm1)
+proba_no_message_sdary = (1-betaS)**(P20rm1+P21rm1+S10rm1)
 
 my_display(proba_no_message_sdary)
 
-print("Probability of receiving no secondary message, expressed with gammaPS")
+print("Probability of receiving no secondary message, expressed with gammaS")
 
 proba_no_message_sdary = proba_no_message_sdary.subs\
-    (gammaPS_definition(P20rm1+P21rm1,S10rm1),gammaPS(P20rm1+P21rm1,S10rm1))
+    (gammaS_definition(P20rm1+P21rm1+S10rm1),gammaS(P20rm1+P21rm1+S10rm1))
 my_display(proba_no_message_sdary)
 
 # print("Probability of receiving at least one message")
@@ -169,7 +182,7 @@ def h_definition(x_new,y_new,z_new,u_new,v_new,w_new):
                                        [u,u_new], [v,v_new], [w,w_new] ])
 
 my_display(Eq(h(x,y,z,u,v,w),h_definition(x,y,z,u,v,w)))
-my_display(Eq(h(x,y,z,u,v,w),h_definition(x,y,z,u,v,w).replace(gammaPS(X,Y),gammaPS_definition(X,Y))))
+my_display(Eq(h(x,y,z,u,v,w),h_definition(x,y,z,u,v,w).replace(gammaS(X),gammaS_definition(X))))
 print("Expressing S00rp1 using h (S00rp1Eq2):")
 S00rp1Eq2 =\
     Eq(EqS00rp1.lhs,EqS00rp1.rhs\
