@@ -21,6 +21,7 @@ import sys
 import math
 
 from matplotlib.ticker import MaxNLocator
+import matplotlib.ticker as mtick
 
 old_do_print_output = config.do_print_output
 config.do_print_output = False
@@ -58,6 +59,9 @@ class DensityEval:
     def std_latency(self, d, node_type):
         return self.get_eval_for_d(d).std_latency(node_type)
 
+    def intercentile_jitter(self, d, node_type, ratio):
+        return self.get_eval_for_d(d).intercentile_jitter(node_type,ratio)
+
 N         = 1000000
 fanout    = 10
 nb_rounds = 20
@@ -93,7 +97,9 @@ plt.plot(density_array,inconst_P,**info_plot_P)
 plt.plot(density_array,inconst_S,**info_plot_S)
 plt.legend(loc="center right")
 plt.xlabel("density")
+plt.gca().set_xscale('log')
 plt.ylabel("inconsistent nodes")
+plt.gca().yaxis.set_major_formatter(mtick.PercentFormatter(1,decimals=0))
 plt.gca().set_ylim([0,None])
 plt.show()
 
@@ -105,27 +111,104 @@ plt.plot(density_array,latency_P,**info_plot_P)
 plt.plot(density_array,latency_S,**info_plot_S)
 plt.legend(loc="center right")
 plt.xlabel("density")
+plt.gca().set_xscale('log')
 plt.ylabel("latency")
 plt.gca().set_ylim([0,None])
 plt.show()
 
-print("Plotting  inconsitency vs. latency graph")
-plt.plot(latency_P,inconst_P,**info_plot_P)
-plt.plot(latency_S,inconst_S,**info_plot_S)
-plt.legend(loc="lower center")
-plt.xlabel("latency")
-plt.ylabel("inconsistent nodes")
-plt.gca().set_ylim([0,None])
+std_latency_P = [ density_eval.std_latency(d,"P") for d in density_array ]
+std_latency_S = [ density_eval.std_latency(d,"S") for d in density_array ]
 
-for d in [0.001,0.01,0.1]:
-    index = density_array.index(d)
-    plt.annotate("d="+str(d),
-                 xy=(latency_P[index], inconst_P[index]), xycoords='data',
-                 xytext=(-10,-48), textcoords='offset points',
-                 arrowprops=dict(arrowstyle="->"))
-    plt.annotate("d="+str(d),
-                 xy=(latency_S[index], inconst_S[index]), xycoords='data',
-                 xytext=(-60,2), textcoords='offset points',
-                 arrowprops=dict(arrowstyle="->"))
+print("Plotting std dev latency vs. density graph")
+plt.plot(density_array,std_latency_P,**info_plot_P)
+plt.plot(density_array,std_latency_S,**info_plot_S)
+plt.legend(loc="center right")
+plt.xlabel("density")
+plt.gca().set_xscale('log')
+plt.ylabel("std dev latency (jitter)")
+plt.gca().set_ylim([0,None])
 plt.show()
 
+jitter_P = [ density_eval.intercentile_jitter(d,"P",0.01) for d in density_array ]
+jitter_S = [ density_eval.intercentile_jitter(d,"S",0.01) for d in density_array ]
+
+print("Plotting std dev latency vs. density graph")
+plt.plot(density_array,jitter_P,**info_plot_P)
+plt.plot(density_array,jitter_S,**info_plot_S)
+plt.legend(loc="center right")
+plt.xlabel("density")
+plt.gca().set_xscale('log')
+plt.ylabel("jitter")
+plt.gca().set_ylim([0,None])
+plt.show()
+
+def plot_yvalue_vs_latency(latency_P,yvalue_P,latency_S,yvalue_S,ylabel="inconsistent nodes",percent=True):
+    print("Plotting  inconsitency vs. latency graph")
+    plt.plot(latency_P,yvalue_P,**info_plot_P)
+    plt.plot(latency_S,yvalue_S,**info_plot_S)
+    plt.legend(loc="lower center")
+    plt.xlabel("latency")
+    plt.ylabel(ylabel)
+    plt.gca().set_ylim([0,None])
+    if percent:
+        plt.gca().yaxis.set_major_formatter(mtick.PercentFormatter(1,decimals=0))
+
+    for d in [0.001,0.01,0.1]:
+        index = density_array.index(d)
+        plt.annotate("d="+str(d),
+                     xy=(latency_P[index], yvalue_P[index]), xycoords='data',
+                     xytext=(-10,-48), textcoords='offset points',
+                     arrowprops=dict(arrowstyle="->"))
+        plt.annotate("d="+str(d),
+                     xy=(latency_S[index], yvalue_S[index]), xycoords='data',
+                     xytext=(-60,2), textcoords='offset points',
+                     arrowprops=dict(arrowstyle="->"))
+    plt.show()
+
+plot_yvalue_vs_latency(latency_P,jitter_P,latency_S,jitter_S,ylabel="jitter",percent=False)
+
+plot_yvalue_vs_latency(latency_P,std_latency_P,latency_S,std_latency_S,ylabel="std dev latency",percent=False)
+
+plot_yvalue_vs_latency(latency_P,inconst_P,latency_S,inconst_S)
+    
+print("Investigating oscillating behavior in inconsistency of primaries")
+print("Going down to 2 messages for simplicity")
+
+N         = 1000000
+fanout    = 10
+nb_rounds = 20
+nb_msgs   = 2
+
+density_eval = DensityEval(N,fanout,nb_rounds,nb_msgs)
+
+pattern          = np.array([2,3,4,5,6,8,10])
+repeated_pattern = [pattern*10**i for i in range(-4,-1)]
+density_array    = [x for pat in repeated_pattern for x in pat]
+
+inconst_P = [ density_eval.max_inconsistency(d,"P") for d in density_array ]
+inconst_S = [ density_eval.max_inconsistency(d,"S") for d in density_array ]
+
+print()
+plot_yvalue_vs_latency(latency_P,inconst_P,latency_S,inconst_S)
+
+def plot_inconst_density_per_round(node_type,round_arr):
+    print("Plotting inconsitency vs. density graph for \""+str(node_type)+"\" nodes and different rounds")
+    for r in round_arr:
+        inconst_P_R = [ 1-density_eval.get_eval_for_d(d).prob_consistent(r,node_type)
+                        for d in density_array ]
+        plt.plot(density_array,inconst_P_R,markerfacecolor="none",marker="^",label="r="+str(r))
+
+    global_inconst_per_density = [ density_eval.max_inconsistency(d,node_type) for d in density_array ]
+        
+    plt.plot(density_array,[inc + 0.0005 for inc in global_inconst_per_density],color="k",
+             marker=".",markerfacecolor="none",dashes=[1, 2],label="max")
+
+    plt.gca().set_xscale('log')
+    plt.legend(loc="center right")
+    plt.xlabel("density")
+    plt.ylabel("inconsistent nodes")
+    plt.gca().yaxis.set_major_formatter(mtick.PercentFormatter(1,decimals=0))
+    plt.show()
+
+plot_inconst_density_per_round("P",[3,4,5,6])
+plot_inconst_density_per_round("S",[5,6,7,8])

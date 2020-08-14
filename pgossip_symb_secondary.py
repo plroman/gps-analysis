@@ -168,6 +168,7 @@ print("Substituing S10rm1Equation, valP20rm1PlusP20rm1 in EqS00rp1 gives")
 EqS00rp1 = EqS00rp1.subs([[S10rm1Equation.lhs     ,S10rm1Equation.rhs  ],
                           [valP20rm1PlusP20rm1.lhs,valP20rm1PlusP20rm1.rhs]])
 my_display(EqS00rp1)
+my_display(EqS00rp1.replace(gammaS(X),gammaS_definition(X)))
 
 u, v, w = symbols("u v w")
 
@@ -183,6 +184,13 @@ def h_definition(x_new,y_new,z_new,u_new,v_new,w_new):
 
 my_display(Eq(h(x,y,z,u,v,w),h_definition(x,y,z,u,v,w)))
 my_display(Eq(h(x,y,z,u,v,w),h_definition(x,y,z,u,v,w).replace(gammaS(X),gammaS_definition(X))))
+my_display(Eq(h(x,y,z,u,v,w),
+              h_definition(x,y,z,u,v,w)
+              .replace(gammaS(X),gammaS_definition(X))
+              .subs({betaS:betaS_val})
+))
+
+
 print("Expressing S00rp1 using h (S00rp1Eq2):")
 S00rp1Eq2 =\
     Eq(EqS00rp1.lhs,EqS00rp1.rhs\

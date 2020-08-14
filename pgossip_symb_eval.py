@@ -64,6 +64,10 @@ class GPS_evaluator:
         self.f_precomp = f_def_raw.subs(subs_dict)
         self.g_precomp = g_def_raw.subs(subs_dict)
         self.h_precomp = h_def_raw.subs(subs_dict)
+
+        self.f = lambdify((x,y)        , self.f_precomp)
+        self.g = lambdify((x,y,z)      , self.g_precomp)
+        self.h = lambdify((x,y,z,u,v,w), self.h_precomp)
         
         self.P00=[P,P,P-f] # message sent in round 0 to f nodes,
                            # received/processed during round 1, so
@@ -74,14 +78,14 @@ class GPS_evaluator:
         self.S00=[S,S,S]
         self.S11=[0,0,0]
 
-    def f(self,x_val,y_val):
-        return N(self.f_precomp.subs({x:x_val,y:y_val}))
+    # def f(self,x_val,y_val):
+    #     return N(self.f_precomp.subs({x:x_val,y:y_val}))
 
-    def g(self,x_val,y_val,z_val):
-        return N(self.g_precomp.subs({x:x_val,y:y_val,z:z_val}))
+    # def g(self,x_val,y_val,z_val):
+    #     return N(self.g_precomp.subs({x:x_val,y:y_val,z:z_val}))
 
-    def h(self,x_val,y_val,z_val,u_val,v_val,w_val):
-        return N(self.h_precomp.subs({x:x_val,y:y_val,z:z_val,u:u_val,v:v_val,w:w_val}))
+    # def h(self,x_val,y_val,z_val,u_val,v_val,w_val):
+    #     return N(self.h_precomp.subs({x:x_val,y:y_val,z:z_val,u:u_val,v:v_val,w:w_val}))
 
     def compute_round(self):
         P00, P11, P22, S00, S11 = self.P00, self.P11, self.P22, self.S00, self.S11

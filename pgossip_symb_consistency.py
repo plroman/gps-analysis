@@ -18,6 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import sys
 import math
+import functools
 
 from matplotlib.ticker import MaxNLocator
 
@@ -43,6 +44,7 @@ class GPS_consistency_evaluator(GPS_evaluator):
         # received at the start of round 'round_nb' by nodes of type
         # 'node_type' ("P" ou "S"). Follows the scenario presented in
         # the paper.
+        @functools.lru_cache(maxsize=1048576)
         def prob_msg(self,round_nb, msg_id, node_type):
             if (round_nb<msg_id):
                 return 0 # msg msg_id has not been sent yet
@@ -54,6 +56,7 @@ class GPS_consistency_evaluator(GPS_evaluator):
         # (excluded) have been received, *and* that messages starting
         # with 'msg_id_max' have not been received. Follows the
         # scenario presented in the paper.
+        @functools.lru_cache(maxsize=1048576)
         def prob_all_received_up_to(self,round_nb, msg_id_max, node_type):
             accu = 1
             for i in range(0,msg_id_max): # msg_id_max first id not considered
@@ -104,10 +107,32 @@ class GPS_consistency_evaluator(GPS_evaluator):
             avg       = np.average(latencies, weights=deltas)
             var       = np.average((latencies-avg)**2, weights=deltas)
             return math.sqrt(var)
-        
 
+        # returns the (fractional, interpolated) round when a given
+        # ratio of recipients of a node type have been reached
+        def centile_latency(self,node_type,ratio):
+            no_msg = getattr(self,node_type+"00")
+            total  = getattr(self,node_type)
+            r = 0
+            while (1-no_msg[r]/total)<ratio:
+                r+=1
+            # r such that ratio not reached in round r-1, but
+            # surpassed or equal in round r
+            ratio_rm1 = 1-no_msg[r-1]/total
+            ratio_r   = 1-no_msg[r  ]/total
+            result = r-1 + (ratio-ratio_rm1)/(ratio_r-ratio_rm1)
+            return result
+
+        # returns the delay between the round when the first 'ratio'
+        # of recipients receive the message, and the last 'ratio' of
+        # receive it.
+        def intercentile_jitter(self,node_type,ratio):
+            return\
+                self.centile_latency(node_type,1-ratio)-\
+                self.centile_latency(node_type,  ratio)
         
-P      = 1000
+            
+P      = 100000
 S      = 1000000-P
 fanout = 10
 nb_rounds = 20
