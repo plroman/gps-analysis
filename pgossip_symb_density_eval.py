@@ -23,13 +23,13 @@ import math
 from matplotlib.ticker import MaxNLocator
 import matplotlib.ticker as mtick
 
-old_do_print_output = config.do_print_output
+symb_density_old_do_print_output = config.do_print_output
 config.do_print_output = False
 from pgossip_symb_primary     import *
 from pgossip_symb_secondary   import *
 from pgossip_symb_eval        import *
 from pgossip_symb_consistency import *
-config.do_print_output = old_do_print_output
+config.do_print_output = symb_density_old_do_print_output
 
 init_printing(order='rev-lex')
 

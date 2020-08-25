@@ -22,12 +22,12 @@ import functools
 
 from matplotlib.ticker import MaxNLocator
 
-old_do_print_output = config.do_print_output
+symb_consistency_old_do_print_output = config.do_print_output
 config.do_print_output = False
 from pgossip_symb_primary   import *
 from pgossip_symb_secondary import *
 from pgossip_symb_eval      import *
-config.do_print_output = old_do_print_output
+config.do_print_output = symb_consistency_old_do_print_output
 
 init_printing(order='rev-lex')
 

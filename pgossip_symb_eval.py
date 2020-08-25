@@ -14,14 +14,16 @@ from optparse import (OptionParser,BadOptionError,AmbiguousOptionError)
 from pgossip_symb_config import config
 
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mtick
 import numpy as np
 import sys
 
-old_do_print_output = config.do_print_output
+symb_eval_old_do_print_output = config.do_print_output
 config.do_print_output = False
 from pgossip_symb_primary   import *
 from pgossip_symb_secondary import *
-config.do_print_output = old_do_print_output
+config.do_print_output = symb_eval_old_do_print_output
+
 
 init_printing(order='rev-lex')
 
@@ -44,7 +46,6 @@ term = P*(1-betaP_val)
 g_def_raw = g_def_raw.subs(term,term.cancel())
 
 my_display(Eq(g(x,y,z),g_def_raw))
-
 
 h_def_raw = h_definition(x,y,z,u,v,w).replace(gammaS(X),gammaS_definition(X))\
                                      .subs({betaS:betaS_val}
@@ -121,24 +122,27 @@ nb_rounds = 10
 
 evaluator.compute_up_to_maxrounds(nb_rounds)
 
-if config.do_print_output:
-    print("Plotting evolution of P00, P11, and P22 in each round")
+def plot_compartment_vs_round(evaltor,comparts,ylabel,percent=True):
+    if config.do_print_output:
+        print("Plotting evolution of "+" ".join(comparts)+" in each round")
 
-    for compart in ["P00","P11","P22"]:
-        plt.plot(np.arange(0,nb_rounds),getattr(evaluator,compart), label=compart)
-    #plt.plot(np.arange(0,nb_rounds),evaluator.P11, label="P11")
-    #plt.plot(np.arange(0,nb_rounds),evaluator.P22, label="P22")
-    plt.legend(loc="center right")
-    plt.xlabel("round")
-    plt.ylabel("#nodes")
+        for compart in comparts:
+            yvalues = getattr(evaltor,compart)
+            if percent:
+                nodeType = compart[0] # 'P' or 'S'
+                total    = getattr(evaltor,nodeType+"00")[0]
+                yvalues  = [y/total for y in yvalues]
+            plt.plot(np.arange(0,nb_rounds),yvalues, label=compart)
 
-    plt.show()
+        if percent:
+            plt.gca().yaxis.set_major_formatter(mtick.PercentFormatter(1,decimals=0))
 
-    print("Plotting evolution of S00, and S11 in each round")
-    plt.plot(np.arange(0,nb_rounds),evaluator.S00,label="S00")
-    plt.plot(np.arange(0,nb_rounds),evaluator.S11,label="S11")
-    plt.legend(loc="center right")
-    plt.xlabel("round")
-    plt.ylabel("#nodes")
+        plt.xticks(np.arange(0,nb_rounds))
+        plt.legend(loc="center right")
+        plt.xlabel("round")
+        plt.ylabel(ylabel)
 
-    plt.show()
+        plt.show()
+
+plot_compartment_vs_round(evaluator,["P00","P11","P22"],"%Primary nodes")
+plot_compartment_vs_round(evaluator,["S00","S11"],"%Secondary nodes")        
