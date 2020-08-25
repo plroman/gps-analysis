@@ -84,66 +84,44 @@ pattern          = np.array([2,3,4,5,6,8,10])
 repeated_pattern = [pattern*10**i for i in range(-4,-1)]
 density_array    = [x for pat in repeated_pattern for x in pat]
 
+info_plot_P = {"markerfacecolor":"none","marker":"^","label":"P"}
+info_plot_S = {"markerfacecolor":"none","marker":"o","label":"S"}
+
+def plot_yvalue_vs_density(density_arr,yvalue_P,yvalue_S,ylabel):
+    print("Plotting",ylabel,"vs. density graph")
+    plt.plot(density_arr,yvalue_P,**info_plot_P)
+    plt.plot(density_arr,yvalue_S,**info_plot_S)
+    plt.legend(loc="center right")
+    plt.xlabel("density")
+    plt.gca().set_xscale('log')
+    plt.ylabel(ylabel)
+    plt.gca().set_ylim([0,None])
+    plt.show()
+
 inconst_P = [ density_eval.max_inconsistency(d,"P") for d in density_array ]
 inconst_S = [ density_eval.max_inconsistency(d,"S") for d in density_array ]
 
 print()
 
-info_plot_P = {"markerfacecolor":"none","marker":"^","label":"P"}
-info_plot_S = {"markerfacecolor":"none","marker":"o","label":"S"}
-
-print("Plotting inconsitency vs. density graph")
-plt.plot(density_array,inconst_P,**info_plot_P)
-plt.plot(density_array,inconst_S,**info_plot_S)
-plt.legend(loc="center right")
-plt.xlabel("density")
-plt.gca().set_xscale('log')
-plt.ylabel("inconsistent nodes")
-plt.gca().yaxis.set_major_formatter(mtick.PercentFormatter(1,decimals=0))
-plt.gca().set_ylim([0,None])
-plt.show()
+plot_yvalue_vs_density(density_array,inconst_P,inconst_S,"inconsitency")
 
 latency_P = [ density_eval.average_latency(d,"P") for d in density_array ]
 latency_S = [ density_eval.average_latency(d,"S") for d in density_array ]
 
-print("Plotting latency vs. density graph")
-plt.plot(density_array,latency_P,**info_plot_P)
-plt.plot(density_array,latency_S,**info_plot_S)
-plt.legend(loc="center right")
-plt.xlabel("density")
-plt.gca().set_xscale('log')
-plt.ylabel("latency")
-plt.gca().set_ylim([0,None])
-plt.show()
-
+plot_yvalue_vs_density(density_array,latency_P,latency_S,"latency")
+    
 std_latency_P = [ density_eval.std_latency(d,"P") for d in density_array ]
 std_latency_S = [ density_eval.std_latency(d,"S") for d in density_array ]
 
-print("Plotting std dev latency vs. density graph")
-plt.plot(density_array,std_latency_P,**info_plot_P)
-plt.plot(density_array,std_latency_S,**info_plot_S)
-plt.legend(loc="center right")
-plt.xlabel("density")
-plt.gca().set_xscale('log')
-plt.ylabel("std dev latency (jitter)")
-plt.gca().set_ylim([0,None])
-plt.show()
+plot_yvalue_vs_density(density_array,std_latency_P,std_latency_S,"std dev latency")
 
 jitter_P = [ density_eval.intercentile_jitter(d,"P",0.01) for d in density_array ]
 jitter_S = [ density_eval.intercentile_jitter(d,"S",0.01) for d in density_array ]
 
-print("Plotting std dev latency vs. density graph")
-plt.plot(density_array,jitter_P,**info_plot_P)
-plt.plot(density_array,jitter_S,**info_plot_S)
-plt.legend(loc="center right")
-plt.xlabel("density")
-plt.gca().set_xscale('log')
-plt.ylabel("jitter")
-plt.gca().set_ylim([0,None])
-plt.show()
+plot_yvalue_vs_density(density_array,jitter_P,jitter_S,"jitter latency")
 
 def plot_yvalue_vs_latency(latency_P,yvalue_P,latency_S,yvalue_S,ylabel="inconsistent nodes",percent=True):
-    print("Plotting  inconsitency vs. latency graph")
+    print("Plotting",ylabel,"vs. latency graph")
     plt.plot(latency_P,yvalue_P,**info_plot_P)
     plt.plot(latency_S,yvalue_S,**info_plot_S)
     plt.legend(loc="lower center")
@@ -171,7 +149,8 @@ plot_yvalue_vs_latency(latency_P,std_latency_P,latency_S,std_latency_S,ylabel="s
 
 plot_yvalue_vs_latency(latency_P,inconst_P,latency_S,inconst_S)
     
-print("Investigating oscillating behavior in inconsistency of primaries")
+print("Investigating oscillating behavior in inconsistency of primaries\n")
+
 print("Going down to 2 messages for simplicity")
 
 N         = 1000000
@@ -212,3 +191,23 @@ def plot_inconst_density_per_round(node_type,round_arr):
 
 plot_inconst_density_per_round("P",[3,4,5,6])
 plot_inconst_density_per_round("S",[5,6,7,8])
+
+print("Looking at 20 messages")
+
+N         = 1000000
+fanout    = 10
+nb_rounds = 20
+nb_msgs   = 20
+
+density_eval = DensityEval(N,fanout,nb_rounds,nb_msgs)
+
+pattern          = np.array([2,3,4,5,6,8,10])
+repeated_pattern = [pattern*10**i for i in range(-4,-1)]
+density_array    = [x for pat in repeated_pattern for x in pat]
+
+inconst_P = [ density_eval.max_inconsistency(d,"P") for d in density_array ]
+inconst_S = [ density_eval.max_inconsistency(d,"S") for d in density_array ]
+
+print()
+plot_yvalue_vs_density(density_array,inconst_P,inconst_S,"inconsitency")
+plot_yvalue_vs_latency(latency_P,inconst_P,latency_S,inconst_S)
