@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker as mtick
 import numpy as np
 import sys
+import json
 
 symb_eval_old_do_print_output = config.do_print_output
 config.do_print_output = False
@@ -69,7 +70,17 @@ class GPS_evaluator:
         self.f = lambdify((x,y)        , self.f_precomp)
         self.g = lambdify((x,y,z)      , self.g_precomp)
         self.h = lambdify((x,y,z,u,v,w), self.h_precomp)
+
+        self.fanout  = f
+        self.density = P/(P+S)
         
+
+        # FT04Sep20: The following init assumes an application level
+        # sends during round 0 may originate from any node, which then
+        # contacts f primary nodes duirng round 0. These f messages
+        # are received during round 1 and become visible at the start
+        # of round 2
+                           
         self.P00=[P,P,P-f] # message sent in round 0 to f nodes,
                            # received/processed during round 1, so
                            # only visible at start of round 2
@@ -78,6 +89,17 @@ class GPS_evaluator:
 
         self.S00=[S,S,S]
         self.S11=[0,0,0]
+
+        # FT04Sep20: The following init a send starts at a primary
+        # node (which is contacted by the sender)
+
+        # self.P00=[P,P-1]
+        # self.P11=[0,1]
+        # self.P22=[0,0]
+
+        # self.S00=[S,S]
+        # self.S11=[0,0]
+        
 
     # def f(self,x_val,y_val):
     #     return N(self.f_precomp.subs({x:x_val,y:y_val}))
@@ -106,9 +128,19 @@ class GPS_evaluator:
     def compute_up_to_maxrounds(self,max_rounds):
         for i in range(len(self.P00),max_rounds):
             self.compute_round()
-        
-P      = 100000
-S      = 1000000-P
+
+    def to_json_file(self,file_name):
+        print("Saving compartments to file \""+file_name+"\"")
+        out_dict = {}
+        for compart in ["P00", "P11", "P22", "S00", "S11", "fanout", "density"]:
+            out_dict[compart]=getattr(self,compart)
+        with open(file_name, "w") as write_file:
+            json.dump(out_dict,write_file,indent=2)
+            
+N      = 1000000
+d      = 10**-1
+P      = N*d
+S      = N-P
 fanout = 10
         
 print("Precomputing with P="+str(P)+",S="+str(S)+",fanout="+str(fanout))
@@ -123,7 +155,7 @@ nb_rounds = 10
 evaluator.compute_up_to_maxrounds(nb_rounds)
 
 def plot_compartment_vs_round(evaltor,comparts,ylabel,percent=True):
-    if config.do_print_output:
+    if config.do_print_output and not options.only_text:
         print("Plotting evolution of "+" ".join(comparts)+" in each round")
 
         for compart in comparts:
@@ -144,5 +176,7 @@ def plot_compartment_vs_round(evaltor,comparts,ylabel,percent=True):
 
         plt.show()
 
+evaluator.to_json_file("comparts_by_round_d10-3.json")
+        
 plot_compartment_vs_round(evaluator,["P00","P11","P22"],"%Primary nodes")
 plot_compartment_vs_round(evaluator,["S00","S11"],"%Secondary nodes")        

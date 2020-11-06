@@ -10,7 +10,7 @@ from IPython.display import display, Latex, Markdown
 # from optparse import OptionParser
 from optparse import (OptionParser,BadOptionError,AmbiguousOptionError)
 
-from pgossip_symb_config import config
+from pgossip_symb_config import config, options
 
 import matplotlib.pyplot as plt
 import numpy as np

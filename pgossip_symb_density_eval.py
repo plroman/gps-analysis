@@ -62,6 +62,23 @@ class DensityEval:
     def intercentile_jitter(self, d, node_type, ratio):
         return self.get_eval_for_d(d).intercentile_jitter(node_type,ratio)
 
+    # Writes to a json file a dictionnary density_value -> (P|S) ->
+    # array of (P or S) infected nodes by round
+    def dissemination_by_density_to_json_file(self,dens_arr,file_name):
+        print("Saving dissemination for density values in",dens_arr,"to \""+file_name+"\"")
+        out_dict = {}
+        for d in dens_arr:
+            dict_for_d = {}
+            eval = self.get_eval_for_d(d)
+            # Taking complement of P00 and S00 to measure propagation
+            dict_for_d["P"] = [ (eval.P00[0] - x)/eval.P00[0] for x in eval.P00]
+            dict_for_d["S"] = [ (eval.S00[0] - x)/eval.S00[0] for x in eval.S00]
+            out_dict[d]=dict_for_d
+
+        with open(file_name, "w") as write_file:
+            json.dump(out_dict,write_file,indent=2)
+
+            
 N         = 1000000
 fanout    = 10
 nb_rounds = 20
@@ -69,6 +86,9 @@ nb_msgs   = 10
     
 density_eval = DensityEval(N,fanout,nb_rounds,nb_msgs)
 
+density_eval.dissemination_by_density_to_json_file(
+    [0.1,0.01,0.001],"dissemination_by_round_by_density.json")
+print()
 
 for d in [0.1,0.01,0.001,0.00002]:
     print("density =",d)
@@ -87,7 +107,9 @@ density_array    = [x for pat in repeated_pattern for x in pat]
 info_plot_P = {"markerfacecolor":"none","marker":"^","label":"P"}
 info_plot_S = {"markerfacecolor":"none","marker":"o","label":"S"}
 
-def plot_yvalue_vs_density(density_arr,yvalue_P,yvalue_S,ylabel):
+def plot_yvalue_vs_density(density_arr,yvalue_P,yvalue_S,ylabel,ymin=0):
+    if options.only_text or not config.do_print_output:
+        return
     print("Plotting",ylabel,"vs. density graph")
     plt.plot(density_arr,yvalue_P,**info_plot_P)
     plt.plot(density_arr,yvalue_S,**info_plot_S)
@@ -95,7 +117,7 @@ def plot_yvalue_vs_density(density_arr,yvalue_P,yvalue_S,ylabel):
     plt.xlabel("density")
     plt.gca().set_xscale('log')
     plt.ylabel(ylabel)
-    plt.gca().set_ylim([0,None])
+    plt.gca().set_ylim([ymin,None])
     plt.show()
 
 inconst_P = [ density_eval.max_inconsistency(d,"P") for d in density_array ]
@@ -113,14 +135,33 @@ plot_yvalue_vs_density(density_array,latency_P,latency_S,"latency")
 std_latency_P = [ density_eval.std_latency(d,"P") for d in density_array ]
 std_latency_S = [ density_eval.std_latency(d,"S") for d in density_array ]
 
-plot_yvalue_vs_density(density_array,std_latency_P,std_latency_S,"std dev latency")
+plot_yvalue_vs_density(density_array,std_latency_P,std_latency_S,"std dev latency",ymin=None)
 
 jitter_P = [ density_eval.intercentile_jitter(d,"P",0.01) for d in density_array ]
 jitter_S = [ density_eval.intercentile_jitter(d,"S",0.01) for d in density_array ]
 
 plot_yvalue_vs_density(density_array,jitter_P,jitter_S,"jitter latency")
 
+lat_std_lat_vs_density_data = {
+    "density": density_array,
+    "latency": {
+        "P": latency_P,
+        "S": latency_S
+    },
+    "std_latency": {
+        "P": std_latency_P,
+        "S": std_latency_S
+    }
+}
+
+file_name = "lat_std_lat_vs_density_data.json"
+print("Saving latency and std dev latency data vs density to \""+file_name+"\".")
+with open(file_name, "w") as write_file:
+    json.dump(lat_std_lat_vs_density_data,write_file,indent=2)
+
 def plot_yvalue_vs_latency(latency_P,yvalue_P,latency_S,yvalue_S,ylabel="inconsistent nodes",percent=True):
+    if options.only_text or not config.do_print_output:
+        return
     print("Plotting",ylabel,"vs. latency graph")
     plt.plot(latency_P,yvalue_P,**info_plot_P)
     plt.plot(latency_S,yvalue_S,**info_plot_S)
@@ -171,6 +212,8 @@ print()
 plot_yvalue_vs_latency(latency_P,inconst_P,latency_S,inconst_S)
 
 def plot_inconst_density_per_round(node_type,round_arr):
+    if options.only_text or not config.do_print_output:
+        return
     print("Plotting inconsitency vs. density graph for \""+str(node_type)+"\" nodes and different rounds")
     for r in round_arr:
         inconst_P_R = [ 1-density_eval.get_eval_for_d(d).prob_consistent(r,node_type)
@@ -211,3 +254,4 @@ inconst_S = [ density_eval.max_inconsistency(d,"S") for d in density_array ]
 print()
 plot_yvalue_vs_density(density_array,inconst_P,inconst_S,"inconsitency")
 plot_yvalue_vs_latency(latency_P,inconst_P,latency_S,inconst_S)
+
